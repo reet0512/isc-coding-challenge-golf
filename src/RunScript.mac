@@ -1,0 +1,139 @@
+ROUTINE RunScript
+Run() PUBLIC {
+    Set basePath = "/home/irisowner/dev/"
+    Set inPath = basePath _ "data/in/"
+    Set tempPath = basePath _ "data/temp/"
+    Set outPath = basePath _ "data/out/"
+
+    Do $ZF(-1, "mkdir -p " _ tempPath)
+    Do $ZF(-1, "mkdir -p " _ outPath)
+
+    Write "Decompressing files...", !
+    Do $ZF(-1, "for f in " _ inPath _ "*.gz; do gunzip -c ""$f"" > " _ tempPath _ "$(basename ""$f"" .gz); done")
+
+    Write "Processing files...", !
+    Set startTime = $ZHOROLOG
+
+    Set listFile = tempPath _ "filelist.txt"
+    Do $ZF(-1, "ls " _ tempPath _ "*.csv > " _ listFile)
+
+    Set listStream = ##class(%Stream.FileCharacter).%New()
+    Do listStream.LinkToFile(listFile)
+
+    Kill results
+    Set fileCount = 0
+    While 'listStream.AtEnd {
+        Set fileName = listStream.ReadLine()
+        Set fileName = $ZSTRIP(fileName, "<>W")
+        If fileName = "" Continue
+        Do ProcessFile(fileName, .results)
+        Set fileCount = fileCount + 1
+        Write "  Processed file ", fileCount, "/20", !
+    }
+
+    Do WriteOutput(outPath, .results)
+
+    Set endTime = $ZHOROLOG
+    Set elapsed = endTime - startTime
+    Write "Elapsed time: ", elapsed, " seconds", !
+    Quit
+}
+
+ProcessFile(filePath, results) {
+    Set dq = $CHAR(34)
+
+    Set stream = ##class(%Stream.FileCharacter).%New()
+    Do stream.LinkToFile(filePath)
+
+    For i = 1:1:366 {
+        If stream.AtEnd Quit
+        Set skip = stream.ReadLine()
+    }
+
+    While 'stream.AtEnd {
+        Set line = stream.ReadLine()
+        If line = "" Continue
+
+        Set prefix = $PIECE(line, dq, 1)
+        Set sourceId = $PIECE(prefix, ",", 2)
+        If sourceId = "" Continue
+
+        Set bpRaw = $PIECE(line, dq, 18)
+        Set rpRaw = $PIECE(line, dq, 28)
+
+        Set bpValid = 0, bpMin = 0, bpMax = 0
+        Do ParseArray(bpRaw, .bpMin, .bpMax, .bpValid)
+
+        Set rpValid = 0, rpMin = 0, rpMax = 0
+        Do ParseArray(rpRaw, .rpMin, .rpMax, .rpValid)
+
+        If 'bpValid,'rpValid Continue
+
+        Set bpPct = 0
+        If bpValid, (bpMin > 0) {
+            Set bpPct = ((bpMax - bpMin) / bpMin) * 100
+        }
+
+        Set rpPct = 0
+        If rpValid, (rpMin > 0) {
+            Set rpPct = ((rpMax - rpMin) / rpMin) * 100
+        }
+
+        Set pct = $SELECT(bpPct > rpPct : bpPct, 1 : rpPct)
+
+        If pct > 100 {
+            Set results(sourceId) = bpMin _ "," _ bpMax _ "," _ rpMin _ "," _ rpMax _ "," _ pct
+        }
+    }
+    Quit
+}
+
+ParseArray(raw, min, max, valid) {
+    Set valid = 0
+    Set len = $LENGTH(raw)
+    If len < 3 Quit
+
+    Set inner = $EXTRACT(raw, 2, len - 1)
+    Set numVals = $LENGTH(inner, ",")
+
+    For i = 1:1:numVals {
+        Set val = $PIECE(inner, ",", i)
+        If val = "NaN" Continue
+        If val = "" Continue
+        Set numVal = +val
+        If (numVal = 0), ($EXTRACT(val, 1) '= "0"), (val '= "0.0") Continue
+        If 'valid {
+            Set min = numVal, max = numVal, valid = 1
+        } Else {
+            If numVal < min Set min = numVal
+            If numVal > max Set max = numVal
+        }
+    }
+    Quit
+}
+
+WriteOutput(outPath, results) {
+    Set outFile = outPath _ "result.csv"
+    Open outFile:("WN"):5
+    If '$Test {
+        Write "Error: cannot open output file", !
+        Quit
+    }
+    Use outFile
+
+    Write "source_id,bp_min_flux,bp_max_flux,rp_min_flux,rp_max_flux,percentage_change", !
+
+    Set count = 0
+    Set key = ""
+    For {
+        Set key = $ORDER(results(key))
+        If key = "" Quit
+        Write key _ "," _ results(key), !
+        Set count = count + 1
+    }
+
+    Close outFile
+    Use 0
+    Write "Output written: ", count, " qualifying sources to ", outFile, !
+    Quit
+}

@@ -1,0 +1,5 @@
+dataset/
+data/temp/
+data/out/
+.git/
+.claude/

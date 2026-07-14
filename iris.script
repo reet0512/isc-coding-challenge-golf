@@ -1,0 +1,9 @@
+zn "USER"
+do $SYSTEM.OBJ.LoadDir("/home/irisowner/dev/src","ck",,1)
+zn "%SYS"
+do ##class(Security.Users).UnExpireUserPasswords("*")
+set sc = ##class(Security.Services).Get("%Service_CallIn",.prop)
+set prop("Enabled") = 1
+set prop("AutheEnabled") = 48
+set sc = ##class(Security.Services).Modify("%Service_CallIn",.prop)
+halt
