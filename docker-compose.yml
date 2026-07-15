@@ -12,3 +12,5 @@ services:
       - 53773
     volumes:
       - ./:/home/irisowner/dev
+      - ./dataset:/i
+      - ./data/out:/o
