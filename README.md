@@ -4,8 +4,7 @@ A code-golf submission for the InterSystems Employee Programming Challenge #1. P
 
 ## Results
 
-- **1 line** of code in `src/RunScript.mac`
-- **448 characters** on the code line
+- **1 line** of computation in `src/RunScript.mac`
 - Produces 57,099 qualifying variable sources
 
 ## How it works
@@ -47,12 +46,13 @@ open('/o/r.csv', 'w').write(
 ## Running
 
 ```bash
-docker-compose up --build
+docker-compose up --build -d
 ```
 
-Then invoke:
-```
-iris session IRIS -U USER "d Run^RunScript"
+Wait a few seconds for IRIS to start, then:
+```bash
+echo 'do Run^RunScript
+halt' | docker-compose exec -T iris iris session IRIS -U USER
 ```
 
 Output is written to `data/out/r.csv` on the host (mounted as `/o/r.csv` inside the container).
@@ -63,3 +63,5 @@ The `docker-compose.yml` mounts:
 - `./dataset` → `/i` (input gzipped CSVs)
 - `./data/out` → `/o` (output directory)
 - `./` → `/home/irisowner/dev` (full project for IRIS to load the source)
+
+A `%ZSTART` routine auto-loads `RunScript.mac` on container startup to handle bind-mount shadowing of build-time compiled routines.

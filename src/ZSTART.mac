@@ -1,0 +1,4 @@
+ROUTINE %ZSTART
+SYSTEM() PUBLIC {
+ do $SYSTEM.OBJ.Load("/home/irisowner/dev/src/RunScript.mac","ck")
+}

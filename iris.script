@@ -1,6 +1,7 @@
 zn "USER"
-do $SYSTEM.OBJ.LoadDir("/home/irisowner/dev/src","ck",,1)
+do $SYSTEM.OBJ.Load("/home/irisowner/dev/src/RunScript.mac","ck")
 zn "%SYS"
+do $SYSTEM.OBJ.Load("/home/irisowner/dev/src/ZSTART.mac","ck")
 do ##class(Security.Users).UnExpireUserPasswords("*")
 set sc = ##class(Security.Services).Get("%Service_CallIn",.prop)
 set prop("Enabled") = 1

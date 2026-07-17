@@ -1,4 +1,5 @@
-dataset/
 data/in/
 data/temp/
 data/out/
+result.csv
+iris-main.log

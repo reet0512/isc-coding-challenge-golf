@@ -1,2 +1,4 @@
 ROUTINE RunScript
-Run d $SYSTEM.Python.Run("import os;s=lambda c:(v:=[float(x)for x in c[1:-1].split(',')if x if x<'N'])and(min(v),max(v))or(0,0);open('/o/r.csv','w').write('source_id,bp_min_flux,bp_max_flux,rp_min_flux,rp_max_flux,percentage_change\n'+''.join(f'{q[0].split("","")[1]},{a},{b},{c},{d},{p}\n'for l in os.popen('zcat /i/*')if'/'<l[0]<':'if(q:=l.split('""'))for a,b,c,d in[s(q[17])+s(q[27])]if(p:=max(a and(b-a)/a*100or-1,c and(d-c)/c*100or-1))>100))")
+Run() PUBLIC {
+ d $SYSTEM.Python.Run("import os;s=lambda c:(v:=[float(x)for x in c[1:-1].split(',')if x if x<'N'])and(min(v),max(v))or(0,0);open('/o/r.csv','w').write('source_id,bp_min_flux,bp_max_flux,rp_min_flux,rp_max_flux,percentage_change\n'+''.join(f'{q[0].split("","")[1]},{a},{b},{c},{d},{p}\n'for l in os.popen('zcat /i/*')if'/'<l[0]<':'if(q:=l.split('""'))for a,b,c,d in[s(q[17])+s(q[27])]if(p:=max(a and(b-a)/a*100or-1,c and(d-c)/c*100or-1))>100))")
+}
